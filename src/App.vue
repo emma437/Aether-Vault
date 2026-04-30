@@ -1,14 +1,31 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { LayoutDashboard, Library, MessageSquare, Settings } from 'lucide-vue-next'
+import { onMounted } from 'vue'
+import { LayoutDashboard, LogOut } from 'lucide-vue-next'
+import { useAuthStore } from '@/stores/authStore'
+import { useAssetStore } from '@/stores/assetStore'
 import AssetList from '@/components/asset/AssetList.vue'
 import ChatBox from '@/components/ai/ChatBox.vue'
+import LoginView from '@/views/LoginView.vue'
 
-const currentView = ref('assets')
+const authStore = useAuthStore()
+const assetStore = useAssetStore()
+
+onMounted(async () => {
+  await authStore.initialize()
+})
+
+const handleLogout = async () => {
+  await authStore.logout()
+  assetStore.setAssets([]) 
+}
 </script>
 
 <template>
-  <div class="flex h-screen bg-enterprise-50">
+  <div v-if="!authStore.isAuthenticated">
+    <LoginView />
+  </div>
+  
+  <div v-else class="flex h-screen bg-enterprise-50 animate-in fade-in duration-700">
     <!-- Sidebar -->
     <aside class="w-64 bg-enterprise-900 text-white flex flex-col">
       <div class="p-6 text-xl font-bold border-b border-enterprise-800 flex items-center gap-2">
@@ -18,34 +35,29 @@ const currentView = ref('assets')
         Aether-Vault
       </div>
       
-      <nav class="flex-1 p-4 space-y-2">
-        <button 
-          @click="currentView = 'dashboard'"
-          :class="['w-full flex items-center gap-3 p-3 rounded-lg transition-colors', currentView === 'dashboard' ? 'bg-enterprise-800 text-blue-400' : 'hover:bg-enterprise-800']"
-        >
-          <LayoutDashboard :size="20" />
-          Dashboard
-        </button>
-        <button 
-          @click="currentView = 'assets'"
-          :class="['w-full flex items-center gap-3 p-3 rounded-lg transition-colors', currentView === 'assets' ? 'bg-enterprise-800 text-blue-400' : 'hover:bg-enterprise-800']"
-        >
-          <Library :size="20" />
-          Asset Library
-        </button>
-        <button 
-          @click="currentView = 'ai'"
-          :class="['w-full flex items-center gap-3 p-3 rounded-lg transition-colors', currentView === 'ai' ? 'bg-enterprise-800 text-blue-400' : 'hover:bg-enterprise-800']"
-        >
-          <MessageSquare :size="20" />
-          AI Navigator
-        </button>
-      </nav>
+      <div class="flex-1 p-4">
+        <div class="bg-enterprise-800/50 rounded-xl p-4 border border-white/5">
+          <div class="text-enterprise-400 text-xs font-bold uppercase tracking-widest mb-4">Operations Hub</div>
+          <div class="space-y-4">
+            <div>
+              <div class="text-white/30 text-[10px] uppercase font-bold">Storage Used</div>
+              <div class="text-xl font-bold">4.2 GB</div>
+            </div>
+            <div>
+              <div class="text-white/30 text-[10px] uppercase font-bold">Active Assets</div>
+              <div class="text-xl font-bold">{{ assetStore.totalCount }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div class="p-4 border-t border-enterprise-800">
-        <button class="w-full flex items-center gap-3 p-3 hover:bg-enterprise-800 rounded-lg transition-colors">
-          <Settings :size="20" />
-          Settings
+        <button 
+          @click="handleLogout"
+          class="w-full flex items-center gap-3 p-3 hover:bg-red-500/10 rounded-lg transition-colors text-red-400"
+        >
+          <LogOut :size="20" />
+          Sign Out
         </button>
       </div>
     </aside>
@@ -54,48 +66,35 @@ const currentView = ref('assets')
     <main class="flex-1 flex flex-col overflow-hidden">
       <!-- Header -->
       <header class="h-16 bg-white border-b border-enterprise-200 flex items-center justify-between px-8 shrink-0">
-        <h2 class="text-lg font-semibold uppercase tracking-tight text-enterprise-700">
-          {{ currentView === 'assets' ? 'Asset Management Hub' : 'Enterprise Insights' }}
+        <h2 class="text-lg font-semibold uppercase tracking-tight text-enterprise-700 flex items-center gap-2">
+          <LayoutDashboard :size="20" />
+          Enterprise Asset Hub
         </h2>
         <div class="flex items-center gap-4">
           <div class="text-sm text-right">
-            <div class="font-medium">Admin User</div>
-            <div class="text-enterprise-500 text-xs">Enterprise Plan</div>
+            <div class="font-bold text-enterprise-900">{{ authStore.user?.name }}</div>
+            <div class="text-enterprise-500 text-xs">{{ authStore.user?.email }}</div>
           </div>
-          <div class="w-10 h-10 bg-enterprise-200 rounded-full flex items-center justify-center font-bold text-enterprise-600">
-            AD
+          <img 
+            v-if="authStore.user?.avatar" 
+            :src="authStore.user.avatar" 
+            class="w-10 h-10 rounded-full border border-enterprise-200 bg-enterprise-100"
+          />
+          <div v-else class="w-10 h-10 bg-enterprise-200 rounded-full flex items-center justify-center font-bold text-enterprise-600">
+            {{ authStore.user?.name.charAt(0) }}
           </div>
         </div>
       </header>
 
-      <!-- Content Area -->
-      <section class="flex-1 overflow-hidden p-8">
-        <div v-if="currentView === 'assets'" class="h-full">
+      <!-- Content Area: Integrated Hub -->
+      <section class="flex-1 overflow-hidden p-8 grid grid-cols-12 gap-8 h-full">
+        <!-- Asset List Section -->
+        <div class="col-span-12 xl:col-span-8 h-full min-h-0">
           <AssetList />
         </div>
-        <div v-else-if="currentView === 'ai'" class="h-full max-w-4xl mx-auto">
+        <!-- AI Navigator Panel -->
+        <div class="hidden xl:block xl:col-span-4 h-full min-h-0">
           <ChatBox />
-        </div>
-        <div v-else class="max-w-6xl mx-auto">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div class="bg-white p-6 rounded-xl border border-enterprise-200 shadow-sm">
-              <div class="text-enterprise-500 text-sm mb-1">Total Assets</div>
-              <div class="text-3xl font-bold">1,284</div>
-            </div>
-            <div class="bg-white p-6 rounded-xl border border-enterprise-200 shadow-sm">
-              <div class="text-enterprise-500 text-sm mb-1">Storage Used</div>
-              <div class="text-3xl font-bold">4.2 GB</div>
-            </div>
-            <div class="bg-white p-6 rounded-xl border border-enterprise-200 shadow-sm">
-              <div class="text-enterprise-500 text-sm mb-1">AI Inquiries</div>
-              <div class="text-3xl font-bold">85</div>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-xl border border-enterprise-200 shadow-sm h-96 flex flex-col items-center justify-center text-enterprise-400">
-            <p class="italic mb-4">Module visualization in progress...</p>
-            <button @click="currentView = 'assets'" class="text-blue-500 hover:underline">View Asset Library</button>
-          </div>
         </div>
       </section>
     </main>

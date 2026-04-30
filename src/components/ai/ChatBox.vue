@@ -40,7 +40,7 @@ onUpdated(() => {
 </script>
 
 <template>
-  <div class="flex flex-col h-full bg-white border border-enterprise-200 rounded-2xl shadow-xl overflow-hidden relative">
+  <div class="flex flex-col h-full w-full bg-white border border-enterprise-200 rounded-2xl shadow-xl overflow-hidden relative">
     <!-- Texture Overlay -->
     <div class="absolute inset-0 pointer-events-none opacity-[0.03] bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]"></div>
 

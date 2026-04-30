@@ -5,21 +5,24 @@ import AssetCard from './AssetCard.vue'
 import PreviewerPlugin from './PreviewerPlugin.vue'
 import { Search, Filter, UploadCloud } from 'lucide-vue-next'
 import { useUpload } from '@/composables/useUpload'
+import { useAuthStore } from '@/stores/authStore'
 
 const assetStore = useAssetStore()
+const authStore = useAuthStore()
 const { uploadAsset } = useUpload()
 
-// Search & Filter Logic
-const searchQuery = ref('')
-const selectedType = ref<string>('all')
-
-const filteredAssets = computed(() => {
-  return assetStore.assets.filter(asset => {
-    const matchesSearch = asset.name.toLowerCase().includes(searchQuery.value.toLowerCase())
-    const matchesType = selectedType.value === 'all' || asset.type === selectedType.value
-    return matchesSearch && matchesType
-  })
+// Search & Filter Logic linked to Store
+const searchQuery = computed({
+  get: () => assetStore.searchQuery,
+  set: (val) => assetStore.setSearchQuery(val)
 })
+
+const selectedType = computed({
+  get: () => assetStore.filterType,
+  set: (val: any) => assetStore.setFilterType(val)
+})
+
+const filteredAssets = computed(() => assetStore.filteredAssets)
 
 // Previewer Logic
 const selectedAsset = ref<Asset | null>(null)
@@ -55,9 +58,10 @@ const handleScroll = (e: Event) => {
 onMounted(() => {
   updateDimensions()
   window.addEventListener('resize', updateDimensions)
-  // Auto-generate mock data if empty for demo purposes
-  if (assetStore.assets.length === 0) {
-    assetStore.generateMockAssets(1000)
+  
+  // Simulated RLS: Fetch assets for the current user
+  if (authStore.user) {
+    assetStore.generateMockAssets(1000, authStore.user.id)
   }
 })
 
@@ -125,6 +129,15 @@ const handleFileChange = async (e: Event) => {
           <option value="3d">3D Models</option>
           <option value="document">Documents</option>
         </select>
+
+        <!-- AI Status Indicator -->
+        <Transition name="fade">
+          <div v-if="assetStore.filterType !== 'all' || assetStore.searchQuery" class="flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-medium border border-blue-100 animate-pulse">
+            <Filter :size="12" />
+            AI Optimized View
+            <button @click="assetStore.setFilterType('all'); assetStore.setSearchQuery('')" class="hover:text-blue-800 ml-1">✕</button>
+          </div>
+        </Transition>
       </div>
       
       <div class="flex items-center gap-3">
